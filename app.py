@@ -68,44 +68,49 @@ def save_to_db(nama_file, total_transaksi, min_sup, min_conf, rules_df):
 init_db()
 # ================================================================
 
-# ================= FUNGSI TEXT CLEANING NAMA PRODUK =================
+# ================= FUNGSI TEXT CLEANING NAMA PRODUK (16 PRODUK INTI) =================
 def clean_product_name(text):
     if not isinstance(text, str):
         return text
-    
-    # 1. Hapus Tag Awalan di dalam kurung siku [], contoh: [COD], [INSTANT], [BUY1GET1]
-    text = re.sub(r'\[.*?\]', '', text)
-    
-    # 2. Hapus Pola Kuantitas/Isi Pack (Contoh: 40Pcs, 50 Pcs, 9 Pcs)
-    text = re.sub(r'\b\d+\s*Pcs\b', '', text, flags=re.IGNORECASE)
-    
-    # 3. Hapus Pola Ukuran Dimensi (Contoh: 15x20, 4x4 cm, 10x15cm) -> Sesuai Tabel 3-2
-    text = re.sub(r'\b\d+\s*[xX×]\s*\d+\s*(?:cm|mm)?\b', '', text, flags=re.IGNORECASE)
-    
-    # 4. Hapus kata-kata promosi, garansi, tema acara, dan spesifikasi umum
-    promos = [
-        '1 Hari Jadi', '1 Jam Jadi', 'Waterproof Vinyl Aesthetic', 
-        'Murah Kualitas HD Motor Helm Buku Laptop', 'Ukuran 4x4 cm',
-        'High Resolution', 'Anti Air Waterproof', 'Anti Luntur',
-        'Kpop Anime Custom', 'Souvenir & Hadiah Unik', 'Lucu', 'Aesthetic',
-        'Korea Cute Pack Murah Kualitas HD', 'Depan Belakang', 'Cute Pack',
-        'Kado Ulang Tahun Anniversary Wisuda Pigura Kayu Unik Murah',
-        'Aesthetic – Kado Ulang Tahun Anniversary Pigura Kayu Unik Murah',
-        'Aesthetic – Kado Ulang Tahun Anniversary Wisuda Pigura Kayu 15x20 Unik Murah',
-        'Free Edit Background / Pasfoto Ijazah KUA Lamaran Kerja',
-        'Wisuda', 'Unik Murah'
+
+    # 1. Hapus Tag Awalan dalam kurung siku [...], contoh: [COD], [INSTANT], [BELI 2 GRATIS 1]
+    t = re.sub(r'\[.*?\]', '', text)
+
+    # 2. Hapus Pola Kuantitas/Isi Pack, contoh: 9 Pcs, 40Pcs, 50Pcs
+    t = re.sub(r'\b\d+\s*Pcs\b', '', t, flags=re.IGNORECASE)
+
+    # 3. Rapikan spasi berlebih sementara
+    t = re.sub(r'\s+', ' ', t).strip()
+
+    # 4. Pemetaan RegEx Presisi ke 16 Produk Inti (Sesuai Rincian Reduksi 27 -> 16)
+    rules_mapping = [
+        (r'^Cetak Foto 2R.*', 'Cetak Foto 2R 3R 4R High Resolution'),
+        (r'^Cetak Foto Polaroid Custom.*', 'Cetak Foto Polaroid Custom'),
+        (r'^Cetak Fotostrip Murah.*Custom Foto Kualitas HD Anti Air Waterproof.*', 'Cetak Fotostrip Murah Custom Foto Kualitas HD Anti Air Waterproof'),
+        (r'^Cetak Pas Foto Paket 2x3 3x4 4x6.*', 'Cetak Pas Foto Paket 2x3 3x4 4x6 Free Edit Background / Pasfoto Ijazah KUA Lamaran Kerja'),
+        (r'^DIY Nano Block Mini Bricks.*', 'DIY Nano Block Mini Bricks 3D Puzzle Disney Mini Wolf Mainan Balok Susun Edukasi Toy Gift'),
+        (r'^Foto Stand Kayu Custom.*', 'Foto Stand Kayu Custom'),
+        (r'^Gantungan Kunci Backburner Foto 2 Sisi Akrilik.*', 'Gantungan Kunci Backburner Foto 2 Sisi Akrilik Ganci Tas Photostrip Depan Belakang Lucu'),
+        (r'^Gantungan Kunci Custom Foto 2 Sisi Akrilik.*', 'Gantungan Kunci Custom Foto 2 Sisi Akrilik'),
+        (r'^Gantungan Kunci Nama Akrilik Custom.*', 'Gantungan Kunci Nama Akrilik Custom Keychain Souvenir & Hadiah Unik'),
+        (r'^Mini Stiker BTS Chibi.*', 'Mini Stiker BTS Chibi Fan Art Kepala Sticker Idol Kpop Lucu Waterproof Vinyl Aesthetic'),
+        (r'^Mini Stiker Capybara.*', 'Mini Stiker Capybara Lucu Sticker Gemes Waterproof Vinyl Aesthetic'),
+        (r'^Sticker Shortcut Windows & MacOS.*', 'Sticker Shortcut Windows & MacOS 80x75mm – Vinyl Tahan Lama untuk Keyboard & Laptop'),
+        (r'^Stiker Aesthetic Lucu Korea Cute Pack.*', 'Stiker Aesthetic Lucu Korea Cute Pack Murah Kualitas HD Motor Helm Buku Laptop'),
+        (r'^Stiker Custom (?:Wajah )?Foto.*', 'Stiker Custom Wajah Foto'),
+        (r'^Stiker Kata Backburner.*', 'Stiker Kata Backburner Tumblr Waterproof Vinyl Aesthetic'),
+        (r'^Stiker Meme Kucing Plenger.*', 'Stiker Meme Kucing Plenger'),
     ]
-    for promo in promos:
-        text = re.sub(re.escape(promo), '', text, flags=re.IGNORECASE)
-    
-    # 5. Hapus tanda baca berlebih di awal/akhir kata
-    text = re.sub(r'^[\s\|–-]+|[\s\|–-]+$', '', text)
-    
-    # 6. Hapus spasi ganda dan rapikan spasi
-    text = re.sub(r'\s+', ' ', text).strip()
-    
-    return text
-# =====================================================================
+
+    for pattern, core_product in rules_mapping:
+        if re.match(pattern, t, flags=re.IGNORECASE):
+            return core_product
+
+    # Fallback jika di bulan mendatang ada produk benar-benar baru di luar 16 produk inti
+    t = re.sub(r'^[\s\|–-]+|[\s\|–-]+$', '', t)
+    return re.sub(r'\s+', ' ', t).strip()
+# ======================================================================================
+
 
 # Membangun Sidebar untuk Parameter
 with st.sidebar:
