@@ -73,13 +73,16 @@ def clean_product_name(text):
     if not isinstance(text, str):
         return text
     
-    # 1. Hapus Tag Awalan di dalam kurung siku []
+    # 1. Hapus Tag Awalan di dalam kurung siku [], contoh: [COD], [INSTANT], [BUY1GET1]
     text = re.sub(r'\[.*?\]', '', text)
     
-    # 2. Hapus Pola Kuantitas/Isi Pack
+    # 2. Hapus Pola Kuantitas/Isi Pack (Contoh: 40Pcs, 50 Pcs, 9 Pcs)
     text = re.sub(r'\b\d+\s*Pcs\b', '', text, flags=re.IGNORECASE)
     
-    # 3. Hapus kata-kata promosi, garansi, dan spesifikasi umum
+    # 3. Hapus Pola Ukuran Dimensi (Contoh: 15x20, 4x4 cm, 10x15cm) -> Sesuai Tabel 3-2
+    text = re.sub(r'\b\d+\s*[xX×]\s*\d+\s*(?:cm|mm)?\b', '', text, flags=re.IGNORECASE)
+    
+    # 4. Hapus kata-kata promosi, garansi, tema acara, dan spesifikasi umum
     promos = [
         '1 Hari Jadi', '1 Jam Jadi', 'Waterproof Vinyl Aesthetic', 
         'Murah Kualitas HD Motor Helm Buku Laptop', 'Ukuran 4x4 cm',
@@ -89,15 +92,16 @@ def clean_product_name(text):
         'Kado Ulang Tahun Anniversary Wisuda Pigura Kayu Unik Murah',
         'Aesthetic – Kado Ulang Tahun Anniversary Pigura Kayu Unik Murah',
         'Aesthetic – Kado Ulang Tahun Anniversary Wisuda Pigura Kayu 15x20 Unik Murah',
-        'Free Edit Background / Pasfoto Ijazah KUA Lamaran Kerja'
+        'Free Edit Background / Pasfoto Ijazah KUA Lamaran Kerja',
+        'Wisuda', 'Unik Murah'
     ]
     for promo in promos:
         text = re.sub(re.escape(promo), '', text, flags=re.IGNORECASE)
     
-    # 4. Hapus tanda baca berlebih di awal/akhir kata
+    # 5. Hapus tanda baca berlebih di awal/akhir kata
     text = re.sub(r'^[\s\|–-]+|[\s\|–-]+$', '', text)
     
-    # 5. Hapus spasi ganda dan rapikan spasi
+    # 6. Hapus spasi ganda dan rapikan spasi
     text = re.sub(r'\s+', ' ', text).strip()
     
     return text
