@@ -4,6 +4,7 @@ import sqlite3
 import time
 import re
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from mlxtend.frequent_patterns import apriori, association_rules
 
 # Mengatur nama tab dan layout web
@@ -46,7 +47,8 @@ def init_db():
 def save_to_db(nama_file, total_transaksi, min_sup, min_conf, rules_df):
     conn = sqlite3.connect(DB_NAME)
     c = conn.cursor()
-    waktu_sekarang = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    # Menggunakan zona waktu WIB (Asia/Jakarta)
+    waktu_sekarang = datetime.now(ZoneInfo("Asia/Jakarta")).strftime("%Y-%m-%d %H:%M:%S WIB")
     
     c.execute('''
         INSERT INTO riwayat_analisis (tanggal_analisis, nama_file, total_transaksi, min_support, min_confidence, jumlah_rules)
