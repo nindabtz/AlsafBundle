@@ -122,8 +122,8 @@ with st.sidebar:
         "Minimum Support (%)", 
         min_value=0.001, 
         max_value=100.0, 
-        value=0.5,
-        step=0.25,
+        value=0.3,
+        step=0.1,
         format="%g"
     )
     st.caption("Rekomendasi Alsaf Gift: 0.3% - 0.5%")
